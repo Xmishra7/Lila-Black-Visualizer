@@ -4,7 +4,7 @@ A browser-based tool for Level Designers to explore player behavior across LILA 
 
 ## Live Demo
 
-> Deploy URL goes here after Netlify/Vercel deployment
+> https://lighthearted-crepe-d2fc8e.netlify.app/
 
 ---
 
