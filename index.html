@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LILA BLACK — Player Journey Visualizer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111318;
+    --surface2: #161a22;
+    --border: #1e2530;
+    --border-bright: #2a3340;
+    --accent: #00d4ff;
+    --accent2: #ff4d6d;
+    --accent3: #39ff6e;
+    --accent4: #ffb340;
+    --text: #c8d4e0;
+    --text-dim: #5a6a7a;
+    --text-bright: #e8f0f8;
+    --kill: #ff4d6d;
+    --death: #ff8c42;
+    --loot: #39ff6e;
+    --storm: #a855f7;
+    --botkill: #ffb340;
+    --botkilled: #ff6b35;
+    --human: #00d4ff;
+    --bot: #7090a0;
+    --font-display: 'Rajdhani', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-body: 'Exo 2', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    height: 52px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 24px;
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .logo span { color: var(--text-dim); font-weight: 400; }
+
+  .header-filters {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  select, input[type=range] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+  select:hover, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  .filter-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .stat-pill .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+  }
+
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  /* LAYER TOGGLES */
+  .layer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 11px;
+    color: var(--text-dim);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .toggle-btn.active {
+    border-color: var(--accent-color, var(--accent));
+    color: var(--text-bright);
+    background: color-mix(in srgb, var(--accent-color, var(--accent)) 10%, var(--surface2));
+  }
+  .toggle-btn .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-color, var(--text-dim));
+    flex-shrink: 0;
+  }
+
+  /* MATCH LIST */
+  .match-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .match-list::-webkit-scrollbar { width: 4px; }
+  .match-list::-webkit-scrollbar-track { background: transparent; }
+  .match-list::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+  .match-item {
+    padding: 9px 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    margin-bottom: 2px;
+    transition: background 0.1s;
+    border: 1px solid transparent;
+  }
+  .match-item:hover { background: var(--surface2); }
+  .match-item.selected {
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface2));
+    border-color: var(--accent);
+  }
+  .match-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .match-id {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 150px;
+  }
+  .match-map {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .map-AmbroseValley { background: #0d2020; color: #00d4aa; border: 1px solid #00d4aa40; }
+  .map-GrandRift { background: #201500; color: #ffb340; border: 1px solid #ffb34040; }
+  .map-Lockdown { background: #0d1525; color: #4d8fff; border: 1px solid #4d8fff40; }
+
+  .match-meta {
+    display: flex;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .match-meta span { display: flex; align-items: center; gap: 3px; }
+
+  /* MAP CANVAS AREA */
+  .canvas-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .canvas-wrapper {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #050709;
+  }
+
+  #map-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    cursor: crosshair;
+  }
+
+  /* HEATMAP MODE SELECTOR */
+  .heatmap-controls {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .hmap-btn {
+    padding: 5px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    color: var(--text-dim);
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .hmap-btn.active {
+    color: var(--text-bright);
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface2));
+  }
+  .hmap-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* TIMELINE */
+  .timeline-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    flex-shrink: 0;
+  }
+
+  .timeline-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .play-btn {
+    width: 30px; height: 30px;
+    background: var(--accent);
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bg);
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .play-btn:hover { background: #33ddff; }
+
+  .time-display {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 70px;
+  }
+
+  .speed-btn {
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    cursor: pointer;
+    color: var(--text-dim);
+  }
+  .speed-btn.active { color: var(--accent); border-color: var(--accent); }
+
+  .timeline-track {
+    position: relative;
+    height: 32px;
+  }
+
+  #timeline-input {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0;
+    border: none;
+  }
+  #timeline-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 2px solid var(--bg);
+  }
+  #timeline-input::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--progress, 0%), var(--border) var(--progress, 0%));
+    border-radius: 2px;
+  }
+
+  .event-markers {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 32px;
+    pointer-events: none;
+  }
+
+  .event-marker {
+    position: absolute;
+    width: 3px;
+    height: 8px;
+    top: 2px;
+    border-radius: 1px;
+    transform: translateX(-50%);
+  }
+
+  /* TOOLTIP */
+  #tooltip {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border-bright);
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    pointer-events: none;
+    z-index: 1000;
+    display: none;
+    max-width: 200px;
+    line-height: 1.6;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .empty-state h2 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--border-bright);
+    margin-bottom: 8px;
+  }
+  .empty-state p { font-family: var(--font-mono); font-size: 12px; }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-icon {
+    width: 10px; height: 10px;
+    flex-shrink: 0;
+  }
+
+  /* LOADING */
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  .loading-title {
+    font-family: var(--font-display);
+    font-size: 32px;
+    letter-spacing: 6px;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .loading-sub {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 30px;
+  }
+  .loading-bar {
+    width: 300px; height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .loading-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.3s;
+    border-radius: 1px;
+  }
+  .loading-status {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 12px;
+  }
+
+  .match-count-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    padding: 2px 8px;
+    background: var(--surface2);
+    border-radius: 10px;
+    margin-left: auto;
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loading-title">LILA BLACK</div>
+  <div class="loading-sub">PLAYER JOURNEY VISUALIZER</div>
+  <div class="loading-bar"><div class="loading-bar-fill" id="load-bar"></div></div>
+  <div class="loading-status" id="load-status">Initializing...</div>
+</div>
+
+<div id="tooltip"></div>
+
+<header>
+  <div class="logo">LILA<span> // </span>INTEL</div>
+  <div class="header-filters">
+    <div class="filter-group">
+      <span class="filter-label">Map</span>
+      <select id="filter-map">
+        <option value="">All Maps</option>
+        <option value="AmbroseValley">Ambrose Valley</option>
+        <option value="GrandRift">Grand Rift</option>
+        <option value="Lockdown">Lockdown</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Date</span>
+      <select id="filter-date">
+        <option value="">All Days</option>
+        <option value="February_10">Feb 10</option>
+        <option value="February_11">Feb 11</option>
+        <option value="February_12">Feb 12</option>
+        <option value="February_13">Feb 13</option>
+        <option value="February_14">Feb 14</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Players</span>
+      <select id="filter-type">
+        <option value="all">All</option>
+        <option value="human">Humans Only</option>
+        <option value="bot">Bots Only</option>
+      </select>
+    </div>
+    <div class="stats-bar" id="global-stats"></div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="section-title">Layers</div>
+      <div class="layer-grid">
+        <div class="toggle-btn active" id="toggle-paths" data-layer="paths" style="--accent-color: var(--human)">
+          <div class="dot"></div> Paths
+        </div>
+        <div class="toggle-btn active" id="toggle-kills" data-layer="kills" style="--accent-color: var(--kill)">
+          <div class="dot" style="background:var(--kill)"></div> Kills
+        </div>
+        <div class="toggle-btn active" id="toggle-deaths" data-layer="deaths" style="--accent-color: var(--death)">
+          <div class="dot" style="background:var(--death)"></div> Deaths
+        </div>
+        <div class="toggle-btn active" id="toggle-loot" data-layer="loot" style="--accent-color: var(--loot)">
+          <div class="dot" style="background:var(--loot)"></div> Loot
+        </div>
+        <div class="toggle-btn active" id="toggle-storm" data-layer="storm" style="--accent-color: var(--storm)">
+          <div class="dot" style="background:var(--storm)"></div> Storm
+        </div>
+        <div class="toggle-btn active" id="toggle-bots" data-layer="bots" style="--accent-color: var(--bot)">
+          <div class="dot" style="background:var(--bot)"></div> Bots
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">Heatmap</div>
+      <div class="heatmap-controls">
+        <div class="hmap-btn active" data-hmap="none">Off</div>
+        <div class="hmap-btn" data-hmap="traffic">Traffic</div>
+        <div class="hmap-btn" data-hmap="kills">Kills</div>
+        <div class="hmap-btn" data-hmap="deaths">Deaths</div>
+        <div class="hmap-btn" data-hmap="loot">Loot</div>
+        <div class="hmap-btn" data-hmap="storm">Storm</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section" style="padding-bottom: 6px;">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div class="section-title" style="margin:0">Matches</div>
+        <div class="match-count-badge" id="match-count">—</div>
+      </div>
+    </div>
+
+    <div class="match-list" id="match-list">
+      <div style="padding:20px; text-align:center; color:var(--text-dim); font-family:var(--font-mono); font-size:11px;">Loading matches...</div>
+    </div>
+  </div>
+
+  <div class="canvas-area">
+    <div class="canvas-wrapper" id="canvas-wrapper">
+      <canvas id="map-canvas"></canvas>
+      <div class="empty-state" id="empty-state">
+        <h2>SELECT A MATCH</h2>
+        <p>Choose a match from the list to begin</p>
+      </div>
+    </div>
+
+    <div class="timeline-bar">
+      <div class="timeline-header">
+        <button class="play-btn" id="play-btn" title="Play/Pause">▶</button>
+        <div class="time-display" id="time-display">0:00</div>
+        <div style="display:flex;gap:4px;">
+          <button class="speed-btn" data-speed="1">1×</button>
+          <button class="speed-btn active" data-speed="5">5×</button>
+          <button class="speed-btn" data-speed="20">20×</button>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--human)"></div>Human</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--bot)"></div>Bot</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--kill)"></div>Kill</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--death)"></div>Death</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--loot)"></div>Loot</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--storm)"></div>Storm</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--botkill)"></div>Bot Kill</div>
+        </div>
+      </div>
+      <div class="timeline-track">
+        <canvas class="event-markers" id="event-markers-canvas"></canvas>
+        <input type="range" id="timeline-input" min="0" max="100" value="0" step="1">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  LILA BLACK — Player Journey Visualizer
+//  Data pipeline: parquet → JSON → canvas rendering
+// ═══════════════════════════════════════════════════════
+
+const EVENT = { Position:0, BotPosition:1, Kill:2, Killed:3, BotKill:4, BotKilled:5, KilledByStorm:6, Loot:7 };
+const EVENT_NAME = ['Position','BotPosition','Kill','Killed','BotKill','BotKilled','KilledByStorm','Loot'];
+
+const COLORS = {
+  human: '#00d4ff',
+  bot:   '#607080',
+  kill:  '#ff4d6d',
+  death: '#ff8c42',
+  loot:  '#39ff6e',
+  storm: '#a855f7',
+  botkill: '#ffb340',
+  botkilled:'#ff6b35',
+};
+
+// ── State ──────────────────────────────────────────────
+let state = {
+  allMatches: [],
+  filteredMatches: [],
+  selectedMatch: null,
+  matchEvents: null,
+  currentTime: 0,
+  maxTime: 0,
+  playing: false,
+  playSpeed: 5,
+  layers: { paths:true, kills:true, deaths:true, loot:true, storm:true, bots:true },
+  heatmap: 'none',
+  filterMap: '',
+  filterDate: '',
+  filterType: 'all',
+  mapImages: {},
+  animFrame: null,
+  lastFrame: null,
+  heatmapCanvas: null,
+  heatmapDirty: true,
+  canvasScale: 1,
+};
+
+// ── Canvas setup ───────────────────────────────────────
+const canvas = document.getElementById('map-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const wrapper = document.getElementById('canvas-wrapper');
+  const w = wrapper.clientWidth;
+  const h = wrapper.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(dpr, dpr);
+  state.canvasW = w;
+  state.canvasH = h;
+  state.heatmapDirty = true;
+
+  // Event markers canvas
+  const emc = document.getElementById('event-markers-canvas');
+  const track = emc.parentElement;
+  emc.width = track.clientWidth;
+  emc.height = 32;
+  emc.style.width = track.clientWidth + 'px';
+
+  render();
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// ── Load data ──────────────────────────────────────────
+async function loadData() {
+  setLoadStatus('Loading match data...', 20);
+  const resp = await fetch('data/game_data.json');
+  const data = await resp.json();
+
+  setLoadStatus('Parsing matches...', 60);
+  state.allData = data;
+  state.allMatches = data.matches;
+
+  setLoadStatus('Loading map images...', 75);
+  await loadMapImages();
+
+  setLoadStatus('Rendering...', 95);
+  applyFilters();
+  updateGlobalStats();
+  resizeCanvas();
+
+  setLoadStatus('Ready', 100);
+  setTimeout(() => {
+    document.getElementById('loading').style.display = 'none';
+  }, 300);
+}
+
+async function loadMapImages() {
+  const maps = [
+    { id: 'AmbroseValley', file: 'maps/AmbroseValley.png' },
+    { id: 'GrandRift',     file: 'maps/GrandRift.png' },
+    { id: 'Lockdown',      file: 'maps/Lockdown.jpg' },
+  ];
+  await Promise.all(maps.map(m => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => { state.mapImages[m.id] = img; resolve(); };
+    img.onerror = resolve;
+    img.src = m.file;
+  })));
+}
+
+function setLoadStatus(msg, pct) {
+  document.getElementById('load-status').textContent = msg;
+  document.getElementById('load-bar').style.width = pct + '%';
+}
+
+// ── Filtering ──────────────────────────────────────────
+function applyFilters() {
+  state.filteredMatches = state.allMatches.filter(m => {
+    if (state.filterMap && m.map !== state.filterMap) return false;
+    if (state.filterDate && m.day !== state.filterDate) return false;
+    return true;
+  });
+  document.getElementById('match-count').textContent = state.filteredMatches.length;
+  renderMatchList();
+}
+
+// ── Match list ─────────────────────────────────────────
+function renderMatchList() {
+  const list = document.getElementById('match-list');
+  if (!state.filteredMatches.length) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">No matches found</div>';
+    return;
+  }
+
+  // Sort by duration desc
+  const sorted = [...state.filteredMatches].sort((a,b) => b.duration - a.duration);
+
+  list.innerHTML = sorted.map(m => `
+    <div class="match-item ${state.selectedMatch?.id === m.id ? 'selected' : ''}" 
+         onclick="selectMatch('${m.id}')" data-id="${m.id}">
+      <div class="match-header">
+        <div class="match-id" title="${m.id}">${m.id.slice(0,8)}…</div>
+        <div class="match-map map-${m.map}">${m.map === 'AmbroseValley' ? 'AV' : m.map === 'GrandRift' ? 'GR' : 'LK'}</div>
+      </div>
+      <div class="match-meta">
+        <span>👤 ${m.humans}</span>
+        <span>🤖 ${m.bots}</span>
+        <span>⚔️ ${m.kills + m.bot_kills}</span>
+        <span>📦 ${m.loot}</span>
+        <span>${formatTime(m.duration)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectMatch(id) {
+  const match = state.allMatches.find(m => m.id === id);
+  if (!match) return;
+  state.selectedMatch = match;
+  state.matchEvents = state.allData.events[id];
+  state.currentTime = 0;
+  state.maxTime = match.duration;
+  state.playing = false;
+  state.heatmapDirty = true;
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('play-btn').textContent = '▶';
+
+  // Update timeline
+  const input = document.getElementById('timeline-input');
+  input.max = state.maxTime;
+  input.value = 0;
+  updateTimeDisplay();
+  drawEventMarkers();
+  renderMatchList();
+  render();
+}
+
+// ── Coordinate helpers ─────────────────────────────────
+// px, py are already computed pixel coords (0-1024)
+// We need to map from 1024×1024 space to canvas space
+function mapToCanvas(px, py) {
+  const cw = state.canvasW || 800;
+  const ch = state.canvasH || 600;
+  const scale = Math.min(cw, ch) / 1024;
+  const ox = (cw - 1024 * scale) / 2;
+  const oy = (ch - 1024 * scale) / 2;
+  return [px * scale + ox, py * scale + oy, scale];
+}
+
+// ── Main render ────────────────────────────────────────
+function render() {
+  const cw = state.canvasW || canvas.width;
+  const ch = state.canvasH || canvas.height;
+  ctx.clearRect(0, 0, cw, ch);
+
+  if (!state.selectedMatch) return;
+
+  const map = state.selectedMatch.map;
+  const [,, scale] = mapToCanvas(0, 0);
+  const [ox, oy] = [mapToCanvas(0,0)[0], mapToCanvas(0,0)[1]];
+
+  // Draw map image
+  const img = state.mapImages[map];
+  if (img) {
+    ctx.drawImage(img, ox, oy, 1024 * scale, 1024 * scale);
+  } else {
+    ctx.fillStyle = '#0a1020';
+    ctx.fillRect(ox, oy, 1024*scale, 1024*scale);
+  }
+
+  // Draw heatmap
+  if (state.heatmap !== 'none') {
+    drawHeatmap(ox, oy, scale);
+  }
+
+  // Draw paths & events up to currentTime
+  if (state.matchEvents) {
+    drawEvents(ox, oy, scale);
+  }
+}
+
+// ── Draw events ────────────────────────────────────────
+function drawEvents(ox, oy, scale) {
+  const events = state.matchEvents.e;
+  const isBot = state.matchEvents.is_bot;
+  const t = state.currentTime;
+
+  // Group positions by player for path drawing
+  const playerPaths = {};
+  const combatEvents = [];
+
+  for (const ev of events) {
+    const [pid, px, py, ts, ec] = ev;
+    if (ts > t) continue;
+
+    const bot = isBot[pid];
+    if (bot && !state.layers.bots) continue;
+
+    if (ec === EVENT.Position || ec === EVENT.BotPosition) {
+      if (!state.layers.paths) continue;
+      if (!playerPaths[pid]) playerPaths[pid] = { pts: [], bot };
+      playerPaths[pid].pts.push([px, py, ts]);
+    } else {
+      combatEvents.push({ pid, px, py, ts, ec, bot });
+    }
+  }
+
+  // Draw paths
+  if (state.layers.paths) {
+    for (const [pid, path] of Object.entries(playerPaths)) {
+      drawPath(path.pts, path.bot, ox, oy, scale);
+    }
+  }
+
+  // Draw event markers
+  for (const ev of combatEvents) {
+    drawEventMarker(ev, ox, oy, scale);
+  }
+
+  // Draw current player positions (most recent)
+  const latestPos = {};
+  for (const ev of events) {
+    const [pid, px, py, ts, ec] = ev;
+    if (ts > t) continue;
+    if (ec === EVENT.Position || ec === EVENT.BotPosition) {
+      latestPos[pid] = { px, py, bot: isBot[pid] };
+    }
+  }
+
+  if (state.layers.paths) {
+    for (const [pid, pos] of Object.entries(latestPos)) {
+      if (pos.bot && !state.layers.bots) continue;
+      const [cx, cy] = [pos.px * scale + ox, pos.py * scale + oy];
+      const color = pos.bot ? COLORS.bot : COLORS.human;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pos.bot ? 3 : 4.5, 0, Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      if (!pos.bot) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI*2);
+        ctx.strokeStyle = color + '60';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function drawPath(pts, isBot, ox, oy, scale) {
+  if (pts.length < 2) return;
+  const color = isBot ? COLORS.bot : COLORS.human;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0] * scale + ox, pts[0][1] * scale + oy);
+  for (let i = 1; i < pts.length; i++) {
+    ctx.lineTo(pts[i][0] * scale + ox, pts[i][1] * scale + oy);
+  }
+  ctx.strokeStyle = color + (isBot ? '50' : '80');
+  ctx.lineWidth = isBot ? 0.8 : 1.2;
+  ctx.stroke();
+}
+
+function drawEventMarker(ev, ox, oy, scale) {
+  const { px, py, ec, bot } = ev;
+  const cx = px * scale + ox;
+  const cy = py * scale + oy;
+  const sz = 5;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  if (ec === EVENT.Kill && state.layers.kills) {
+    drawStar(ctx, sz, COLORS.kill);
+  } else if (ec === EVENT.Killed && state.layers.deaths) {
+    drawX(ctx, sz, COLORS.death);
+  } else if (ec === EVENT.BotKill && state.layers.kills) {
+    drawStar(ctx, sz * 0.8, COLORS.botkill);
+  } else if (ec === EVENT.BotKilled && state.layers.deaths) {
+    drawX(ctx, sz * 0.8, COLORS.botkilled);
+  } else if (ec === EVENT.KilledByStorm && state.layers.storm) {
+    drawDiamond(ctx, sz, COLORS.storm);
+  } else if (ec === EVENT.Loot && state.layers.loot) {
+    drawSquare(ctx, sz * 0.8, COLORS.loot);
+  }
+
+  ctx.restore();
+}
+
+function drawStar(ctx, r, color) {
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const angle = (i * 4 * Math.PI / 5) - Math.PI/2;
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = '#000a';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+}
+
+function drawX(ctx, r, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-r, -r); ctx.lineTo(r, r);
+  ctx.moveTo(r, -r);  ctx.lineTo(-r, r);
+  ctx.stroke();
+}
+
+function drawDiamond(ctx, r, color) {
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r, 0);
+  ctx.lineTo(0, r);
+  ctx.lineTo(-r, 0);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawSquare(ctx, r, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(-r/2, -r/2, r, r);
+}
+
+// ── Heatmap ────────────────────────────────────────────
+function drawHeatmap(ox, oy, scale) {
+  if (!state.heatmapDirty && state._heatmapCache) {
+    ctx.drawImage(state._heatmapCache, ox, oy, 1024*scale, 1024*scale);
+    return;
+  }
+
+  const type = state.heatmap;
+  const events = state.matchEvents?.e || [];
+  const isBot = state.matchEvents?.is_bot || {};
+
+  // Only look at relevant events
+  const points = [];
+  for (const ev of events) {
+    const [pid, px, py, ts, ec] = ev;
+    const bot = isBot[pid];
+    if (bot && !state.layers.bots) continue;
+
+    let include = false;
+    if (type === 'traffic' && (ec === EVENT.Position || ec === EVENT.BotPosition)) include = true;
+    else if (type === 'kills' && (ec === EVENT.Kill || ec === EVENT.BotKill)) include = true;
+    else if (type === 'deaths' && (ec === EVENT.Killed || ec === EVENT.BotKilled || ec === EVENT.KilledByStorm)) include = true;
+    else if (type === 'loot' && ec === EVENT.Loot) include = true;
+    else if (type === 'storm' && ec === EVENT.KilledByStorm) include = true;
+
+    if (include) points.push([px, py]);
+  }
+
+  if (!points.length) return;
+
+  // Render heatmap on offscreen canvas at 1024×1024
+  const offscreen = document.createElement('canvas');
+  offscreen.width = 256; offscreen.height = 256;
+  const octx = offscreen.getContext('2d');
+
+  const radius = type === 'traffic' ? 18 : 28;
+  const scaleFactor = 256/1024;
+
+  for (const [px, py] of points) {
+    const x = px * scaleFactor;
+    const y = py * scaleFactor;
+    const grd = octx.createRadialGradient(x, y, 0, x, y, radius * scaleFactor);
+
+    let color;
+    if (type === 'kills') color = '255,50,80';
+    else if (type === 'deaths') color = '255,140,60';
+    else if (type === 'loot') color = '50,255,100';
+    else if (type === 'storm') color = '160,80,240';
+    else color = '0,200,255';
+
+    grd.addColorStop(0, `rgba(${color},0.25)`);
+    grd.addColorStop(1, `rgba(${color},0)`);
+    octx.fillStyle = grd;
+    octx.beginPath();
+    octx.arc(x, y, radius * scaleFactor, 0, Math.PI*2);
+    octx.fill();
+  }
+
+  state._heatmapCache = offscreen;
+  state.heatmapDirty = false;
+  ctx.globalAlpha = 0.7;
+  ctx.drawImage(offscreen, ox, oy, 1024*scale, 1024*scale);
+  ctx.globalAlpha = 1;
+}
+
+// ── Timeline ───────────────────────────────────────────
+function drawEventMarkers() {
+  const emc = document.getElementById('event-markers-canvas');
+  const ectx = emc.getContext('2d');
+  ectx.clearRect(0, 0, emc.width, emc.height);
+
+  if (!state.matchEvents || !state.maxTime) return;
+
+  const events = state.matchEvents.e;
+  const w = emc.width;
+
+  for (const ev of events) {
+    const [pid, px, py, ts, ec] = ev;
+    if (ec === EVENT.Position || ec === EVENT.BotPosition) continue;
+
+    const x = (ts / state.maxTime) * w;
+    let color;
+    if (ec === EVENT.Kill) color = COLORS.kill;
+    else if (ec === EVENT.Killed) color = COLORS.death;
+    else if (ec === EVENT.BotKill) color = COLORS.botkill;
+    else if (ec === EVENT.BotKilled) color = COLORS.botkilled;
+    else if (ec === EVENT.KilledByStorm) color = COLORS.storm;
+    else if (ec === EVENT.Loot) color = COLORS.loot;
+    else continue;
+
+    ectx.fillStyle = color;
+    ectx.fillRect(x - 1, 4, 3, 10);
+  }
+}
+
+// ── Playback ───────────────────────────────────────────
+let lastTimestamp = null;
+
+function animate(timestamp) {
+  if (!state.playing) return;
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const elapsed = (timestamp - lastTimestamp) / 1000;
+  lastTimestamp = timestamp;
+
+  state.currentTime = Math.min(state.maxTime, state.currentTime + elapsed * state.playSpeed);
+  updateTimeDisplay();
+  updateTimelineSlider();
+  render();
+
+  if (state.currentTime >= state.maxTime) {
+    state.playing = false;
+    document.getElementById('play-btn').textContent = '▶';
+    lastTimestamp = null;
+  } else {
+    state.animFrame = requestAnimationFrame(animate);
+  }
+}
+
+function togglePlay() {
+  if (!state.selectedMatch) return;
+  state.playing = !state.playing;
+  document.getElementById('play-btn').textContent = state.playing ? '⏸' : '▶';
+  if (state.playing) {
+    lastTimestamp = null;
+    if (state.currentTime >= state.maxTime) state.currentTime = 0;
+    state.animFrame = requestAnimationFrame(animate);
+  } else {
+    if (state.animFrame) cancelAnimationFrame(state.animFrame);
+  }
+}
+
+function updateTimeDisplay() {
+  document.getElementById('time-display').textContent = formatTime(state.currentTime);
+  const pct = state.maxTime > 0 ? (state.currentTime / state.maxTime) * 100 : 0;
+  const input = document.getElementById('timeline-input');
+  input.style.setProperty('--progress', pct + '%');
+}
+
+function updateTimelineSlider() {
+  document.getElementById('timeline-input').value = state.currentTime;
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+// ── Global stats ───────────────────────────────────────
+function updateGlobalStats() {
+  const matches = state.filteredMatches.length ? state.filteredMatches : state.allMatches;
+  const totalKills = matches.reduce((s,m) => s + m.kills + m.bot_kills, 0);
+  const totalLoot  = matches.reduce((s,m) => s + m.loot, 0);
+  const totalStorm = matches.reduce((s,m) => s + m.storm_deaths, 0);
+
+  document.getElementById('global-stats').innerHTML = `
+    <div class="stat-pill"><div class="dot" style="background:#4a6a8a"></div>${matches.length} matches</div>
+    <div class="stat-pill"><div class="dot" style="background:${COLORS.kill}"></div>${totalKills} kills</div>
+    <div class="stat-pill"><div class="dot" style="background:${COLORS.loot}"></div>${totalLoot} loot</div>
+    <div class="stat-pill"><div class="dot" style="background:${COLORS.storm}"></div>${totalStorm} storm</div>
+  `;
+}
+
+// ── Tooltip on hover ───────────────────────────────────
+canvas.addEventListener('mousemove', (e) => {
+  if (!state.matchEvents) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  const [ox, oy, scale] = [mapToCanvas(0,0)[0], mapToCanvas(0,0)[1], mapToCanvas(0,0)[2]];
+  const events = state.matchEvents.e;
+  const isBot = state.matchEvents.is_bot;
+  const t = state.currentTime;
+
+  let closest = null;
+  let minDist = 15;
+
+  for (const ev of events) {
+    const [pid, px, py, ts, ec] = ev;
+    if (ts > t) continue;
+    if (ec === EVENT.Position || ec === EVENT.BotPosition) continue;
+    const cx = px * scale + ox;
+    const cy = py * scale + oy;
+    const d = Math.hypot(mx - cx, my - cy);
+    if (d < minDist) { minDist = d; closest = { ec, ts, bot: isBot[pid] }; }
+  }
+
+  const tooltip = document.getElementById('tooltip');
+  if (closest) {
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 12) + 'px';
+    tooltip.style.top = (e.clientY - 10) + 'px';
+    tooltip.innerHTML = `
+      <div style="color:var(--text-bright)">${EVENT_NAME[closest.ec]}</div>
+      <div style="color:var(--text-dim)">${closest.bot ? 'Bot' : 'Human'} · T+${formatTime(closest.ts)}</div>
+    `;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  document.getElementById('tooltip').style.display = 'none';
+});
+
+// ── Event listeners ─────────────────────────────────────
+document.getElementById('play-btn').addEventListener('click', togglePlay);
+
+document.getElementById('timeline-input').addEventListener('input', (e) => {
+  state.currentTime = parseFloat(e.target.value);
+  updateTimeDisplay();
+  render();
+});
+
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.playSpeed = parseFloat(btn.dataset.speed);
+  });
+});
+
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const layer = btn.dataset.layer;
+    state.layers[layer] = !state.layers[layer];
+    btn.classList.toggle('active', state.layers[layer]);
+    state.heatmapDirty = true;
+    render();
+  });
+});
+
+document.querySelectorAll('.hmap-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.hmap-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.heatmap = btn.dataset.hmap;
+    state.heatmapDirty = true;
+    render();
+  });
+});
+
+document.getElementById('filter-map').addEventListener('change', (e) => {
+  state.filterMap = e.target.value;
+  applyFilters();
+  updateGlobalStats();
+});
+
+document.getElementById('filter-date').addEventListener('change', (e) => {
+  state.filterDate = e.target.value;
+  applyFilters();
+  updateGlobalStats();
+});
+
+document.getElementById('filter-type').addEventListener('change', (e) => {
+  state.filterType = e.target.value;
+  state.heatmapDirty = true;
+  render();
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  if (e.code === 'ArrowRight') {
+    state.currentTime = Math.min(state.maxTime, state.currentTime + 10);
+    updateTimeDisplay(); updateTimelineSlider(); render();
+  }
+  if (e.code === 'ArrowLeft') {
+    state.currentTime = Math.max(0, state.currentTime - 10);
+    updateTimeDisplay(); updateTimelineSlider(); render();
+  }
+});
+
+// ── Boot ───────────────────────────────────────────────
+loadData().catch(err => {
+  document.getElementById('load-status').textContent = 'Error: ' + err.message;
+  console.error(err);
+});
+</script>
+</body>
+</html>
